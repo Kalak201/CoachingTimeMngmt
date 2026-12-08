@@ -1,4 +1,4 @@
-# LK Timesheets
+# CoachingTimeMngmt – LK Timesheets
 
 Coach timesheets and monthly invoices for London Knights Basketball Club. A standalone app: its own
 database, its own logins and no link to the club app or website.
