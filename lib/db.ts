@@ -12,8 +12,11 @@ function pool(): Pool {
     const connectionString = process.env.DATABASE_URL;
     if (!connectionString) throw new Error('DATABASE_URL is not set.');
     const local = /@(localhost|127\.0\.0\.1)[:/]/.test(connectionString);
+    // TLS for anything that isn't this machine; the URL's own sslmode is dropped so this
+    // setting (verify the certificate) is the one used.
+    const url = local ? connectionString : connectionString.replace(/([?&])sslmode=[^&]*&?/, '$1').replace(/[?&]$/, '');
     globalThis.__lkPool = new Pool({
-      connectionString,
+      connectionString: url,
       max: 5,
       ssl: local ? undefined : { rejectUnauthorized: true },
     });
@@ -22,26 +25,26 @@ function pool(): Pool {
 }
 
 /** Brings the database up to date once per server start (safe to run on every start). */
+// One transaction, with a transaction-scoped lock: two servers starting together can't both
+// apply a change, and it is safe through Neon's connection pooler (the lock ends with the
+// transaction, so it can never be left behind on a pooled connection).
 async function migrate(): Promise<void> {
   const client = await pool().connect();
   try {
-    await client.query('SELECT pg_advisory_lock(728301)');
+    await client.query('BEGIN');
+    await client.query('SELECT pg_advisory_xact_lock(728301)');
     await client.query('CREATE TABLE IF NOT EXISTS schema_migrations (id text PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now())');
     const done = new Set((await client.query<{ id: string }>('SELECT id FROM schema_migrations')).rows.map((r) => r.id));
     for (const m of MIGRATIONS) {
       if (done.has(m.id)) continue;
-      await client.query('BEGIN');
-      try {
-        await client.query(m.sql);
-        await client.query('INSERT INTO schema_migrations (id) VALUES ($1)', [m.id]);
-        await client.query('COMMIT');
-      } catch (e) {
-        await client.query('ROLLBACK');
-        throw e;
-      }
+      await client.query(m.sql);
+      await client.query('INSERT INTO schema_migrations (id) VALUES ($1)', [m.id]);
     }
+    await client.query('COMMIT');
+  } catch (e) {
+    await client.query('ROLLBACK').catch(() => {});
+    throw e;
   } finally {
-    await client.query('SELECT pg_advisory_unlock(728301)').catch(() => {});
     client.release();
   }
 }
