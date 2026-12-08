@@ -28,7 +28,7 @@ export async function PATCH(req: Request, ctx: RouteContext<'/api/entries/[id]'>
     const sid = String(b.sessionId ?? cur.session_id);
     let sessionRow: any;
     if (sid === cur.session_id) {
-      sessionRow = { start_min: cur.session_start, end_min: cur.session_end, name: cur.session_name, group_name: cur.group_name, venue: cur.venue };
+      sessionRow = { start_min: cur.session_start, end_min: cur.session_end, name: cur.session_name, group_name: cur.group_name, venue: cur.venue, venue_code: cur.venue_code };
     } else {
       sessionRow = /^[0-9a-f-]{36}$/i.test(sid) ? await one('SELECT * FROM sessions WHERE id = $1 AND active', [sid]) : null;
       if (!sessionRow) return fail('Choose a session.');
@@ -47,7 +47,7 @@ export async function PATCH(req: Request, ctx: RouteContext<'/api/entries/[id]'>
       `WITH upd AS (
          UPDATE entries SET session_id = $2, work_date = $3, session_name = $4, group_name = $5, venue = $6, session_start = $7,
            session_end = $8, actual_start = $9, actual_end = $10, paid_minutes = $11, amount = $12, notes = $13,
-           updated_by = $14, updated_at = now()
+           updated_by = $14, venue_code = $15, updated_at = now()
          WHERE id = $1 RETURNING *)
        SELECT ${ENTRY_COLUMNS} FROM upd e JOIN users u ON u.id = e.coach_id`,
       [
@@ -65,6 +65,7 @@ export async function PATCH(req: Request, ctx: RouteContext<'/api/entries/[id]'>
         pay.amount,
         c.input.notes,
         u.id,
+        session.venueCode,
       ],
     );
     await audit(u.id, 'entry_update', `entry:${id}`, {

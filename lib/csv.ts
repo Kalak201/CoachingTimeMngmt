@@ -20,6 +20,7 @@ export interface CsvLine {
   sessionName: string;
   groupName: string;
   venue: string;
+  venueCode: string;
   sessionStart: number;
   sessionEnd: number;
   actualStart: number;
@@ -37,6 +38,7 @@ export const CSV_HEADER = [
   'Session',
   'Group',
   'Venue',
+  'Venue code',
   'Session start',
   'Session end',
   'Actual start',
@@ -47,6 +49,15 @@ export const CSV_HEADER = [
   'Notes',
 ];
 
+/** Totals row lined up under Paid hours and Amount. */
+export function csvTotalRow(hours: number, amount: number): unknown[] {
+  const row: unknown[] = CSV_HEADER.map(() => '');
+  row[CSV_HEADER.indexOf('Paid hours') - 1] = 'TOTAL';
+  row[CSV_HEADER.indexOf('Paid hours')] = hours.toFixed(2);
+  row[CSV_HEADER.indexOf('Amount (GBP)')] = amount.toFixed(2);
+  return row;
+}
+
 export function csvRow(l: CsvLine): unknown[] {
   return [
     l.invoiceNumber || '',
@@ -55,6 +66,7 @@ export function csvRow(l: CsvLine): unknown[] {
     l.sessionName,
     l.groupName,
     l.venue,
+    l.venueCode,
     hhmm(l.sessionStart),
     hhmm(l.sessionEnd),
     hhmm(l.actualStart),

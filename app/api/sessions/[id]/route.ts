@@ -25,9 +25,9 @@ export async function PATCH(req: Request, ctx: RouteContext<'/api/sessions/[id]'
     if (!c.ok) return fail(c.message);
     const s = c.input;
     const row = await one(
-      `UPDATE sessions SET name = $2, group_name = $3, venue = $4, weekdays = $5, start_min = $6, end_min = $7, updated_at = now()
+      `UPDATE sessions SET name = $2, group_name = $3, venue = $4, weekdays = $5, start_min = $6, end_min = $7, venue_code = $8, updated_at = now()
        WHERE id = $1 RETURNING *`,
-      [id, s.name, s.groupName, s.venue, s.weekdays, s.startMin, s.endMin],
+      [id, s.name, s.groupName, s.venue, s.weekdays, s.startMin, s.endMin, s.venueCode],
     );
     if (!row) return fail('Session not found.', 404);
     await audit(admin.id, 'session_update', `session:${id}`, { ...s });

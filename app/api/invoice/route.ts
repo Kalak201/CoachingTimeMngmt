@@ -2,7 +2,7 @@ import { entriesForMonth, getCoach, getSettings } from '@/lib/data';
 import { isMonth } from '@/lib/dates';
 import { buildInvoice } from '@/lib/invoice';
 import { invoicePdf } from '@/lib/invoice-pdf';
-import { CSV_HEADER, csvRow, toCsv } from '@/lib/csv';
+import { CSV_HEADER, csvRow, csvTotalRow, toCsv } from '@/lib/csv';
 import { fail, handle, requireUser } from '@/lib/http';
 
 /**
@@ -25,7 +25,7 @@ export async function GET(req: Request) {
 
     if (p.get('format') === 'csv') {
       const rows = [CSV_HEADER, ...entries.map((e) => csvRow({ ...e, coachName: coach.name, invoiceNumber: inv.number }))];
-      rows.push(['', '', '', '', '', '', '', '', '', 'TOTAL', inv.totalHours.toFixed(2), '', inv.total.toFixed(2), '']);
+      rows.push(csvTotalRow(inv.totalHours, inv.total));
       return new Response(toCsv(rows), {
         headers: {
           'Content-Type': 'text/csv; charset=utf-8',

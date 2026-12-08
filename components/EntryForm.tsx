@@ -57,7 +57,7 @@ export function EntryForm({ open, onClose, onSaved, sessions, entry, coachId, ra
   // An edited line whose session was archived since: keep it selectable.
   const keptSession: Session | null =
     entry && !sessions.some((s) => s.id === entry.sessionId)
-      ? { id: entry.sessionId, name: entry.sessionName, groupName: entry.groupName, venue: entry.venue, weekdays: [], startMin: entry.sessionStart, endMin: entry.sessionEnd, active: false }
+      ? { id: entry.sessionId, name: entry.sessionName, groupName: entry.groupName, venue: entry.venue, venueCode: entry.venueCode, venueCodeSet: '', weekdays: [], startMin: entry.sessionStart, endMin: entry.sessionEnd, active: false }
       : null;
   const allChoices = keptSession ? [keptSession, ...choices] : choices;
   const session = allChoices.find((s) => s.id === sessionId) || null;

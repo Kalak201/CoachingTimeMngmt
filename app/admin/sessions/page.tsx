@@ -7,6 +7,7 @@ import { api } from '@/lib/client';
 import type { Session } from '@/lib/data';
 import { WEEKDAYS, WEEKDAYS_SHORT } from '@/lib/dates';
 import { duration, hhmm } from '@/lib/pay';
+import { venueCode } from '@/lib/venue-code';
 
 export default function Page() {
   return (
@@ -16,7 +17,7 @@ export default function Page() {
   );
 }
 
-const blank = { name: '', groupName: '', venue: '', weekdays: [] as number[], start: '', end: '' };
+const blank = { name: '', groupName: '', venue: '', venueCode: '', weekdays: [] as number[], start: '', end: '' };
 // Monday first, as the club week reads.
 const DAY_ORDER = [1, 2, 3, 4, 5, 6, 0];
 
@@ -41,7 +42,7 @@ function Sessions() {
   };
   const startEdit = (s: Session) => {
     setEditing(s);
-    setForm({ name: s.name, groupName: s.groupName, venue: s.venue, weekdays: s.weekdays, start: hhmm(s.startMin), end: hhmm(s.endMin) });
+    setForm({ name: s.name, groupName: s.groupName, venue: s.venue, venueCode: s.venueCodeSet, weekdays: s.weekdays, start: hhmm(s.startMin), end: hhmm(s.endMin) });
     setError('');
     setOpen(true);
   };
@@ -96,7 +97,13 @@ function Sessions() {
                       </div>
                       <div className="flex-1 min-w-48">
                         <div className="text-sm font-semibold text-slate-900">{s.name}</div>
-                        <div className="text-xs text-slate-600">{[s.groupName, s.venue].filter(Boolean).join(' · ')}</div>
+                        <div className="text-xs text-slate-600 flex flex-wrap items-center gap-x-1.5">
+                          {s.groupName ? <span>{s.groupName} ·</span> : null}
+                          <span>{s.venue}</span>
+                          <span className="font-mono font-semibold text-slate-700 bg-slate-100 rounded px-1" title="Venue code on invoices">
+                            {s.venueCode}
+                          </span>
+                        </div>
                       </div>
                       <div className="flex gap-1">
                         <Button variant="ghost" className="h-8 px-2.5" onClick={() => startEdit(s)}>
@@ -157,9 +164,24 @@ function Sessions() {
           <Field label="Group / task (optional)" hint="Shown on the invoice line, e.g. “U12 Mixed – practice”.">
             <Input value={form.groupName} onChange={(e) => setForm({ ...form, groupName: e.target.value })} />
           </Field>
-          <Field label="Venue">
-            <Input value={form.venue} onChange={(e) => setForm({ ...form, venue: e.target.value })} />
-          </Field>
+          <div className="grid grid-cols-[1fr_7rem] gap-3">
+            <Field label="Venue">
+              <Input value={form.venue} onChange={(e) => setForm({ ...form, venue: e.target.value })} />
+            </Field>
+            <Field label="Code">
+              <Input
+                value={form.venueCode}
+                maxLength={5}
+                placeholder={venueCode(form.venue) || 'KLC'}
+                onChange={(e) => setForm({ ...form, venueCode: e.target.value.toUpperCase() })}
+                className="w-full font-mono uppercase"
+              />
+            </Field>
+          </div>
+          <p className="text-xs text-slate-500 -mt-2">
+            The code goes in the invoice’s venue column; the full name is listed under the table. Leave it empty to use{' '}
+            <span className="font-mono font-semibold">{venueCode(form.venue) || 'the automatic one'}</span>.
+          </p>
           <div>
             <span className="block text-sm font-medium text-slate-800 mb-1.5">Day(s)</span>
             <div className="flex flex-wrap gap-1.5">

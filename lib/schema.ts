@@ -104,4 +104,12 @@ CREATE TABLE audit_log (
     id: '002_club_timetable',
     sql: timetableSql(),
   },
+  {
+    // Short venue code for the invoice (empty = worked out from the venue name, lib/venue-code.ts).
+    id: '003_venue_code',
+    sql: `
+ALTER TABLE sessions ADD COLUMN venue_code text NOT NULL DEFAULT '';
+ALTER TABLE entries ADD COLUMN venue_code text NOT NULL DEFAULT '';
+`,
+  },
 ];

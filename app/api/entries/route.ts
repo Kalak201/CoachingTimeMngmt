@@ -48,8 +48,8 @@ export async function POST(req: Request) {
     const row = await one(
       `WITH ins AS (
          INSERT INTO entries (coach_id, session_id, work_date, session_name, group_name, venue, session_start, session_end,
-           actual_start, actual_end, paid_minutes, rate, amount, notes, created_by, updated_by)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $15) RETURNING *)
+           actual_start, actual_end, paid_minutes, rate, amount, notes, created_by, updated_by, venue_code)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $15, $16) RETURNING *)
        SELECT ${ENTRY_COLUMNS} FROM ins e JOIN users u ON u.id = e.coach_id`,
       [
         coach.id,
@@ -67,6 +67,7 @@ export async function POST(req: Request) {
         pay.amount,
         c.input.notes,
         u.id,
+        session.venueCode,
       ],
     );
     await audit(u.id, 'entry_create', `entry:${row!.id}`, { coachId: coach.id, date: c.input.date, sessionId: session.id, amount: pay.amount });

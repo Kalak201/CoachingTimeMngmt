@@ -100,8 +100,9 @@ export async function invoicePdf(inv: Invoice): Promise<Uint8Array> {
   // ---- Line items ----
   const cols = [
     { label: 'DATE', w: 62, align: 'l' as const },
-    { label: 'SESSION', w: 150, align: 'l' as const },
-    { label: 'VENUE', w: 104, align: 'l' as const },
+    // Venue is a short code (KLC); the full names are listed under the table.
+    { label: 'SESSION', w: 210, align: 'l' as const },
+    { label: 'VENUE', w: 44, align: 'l' as const },
     { label: 'TIMES', w: 70, align: 'l' as const },
     { label: 'HOURS', w: 40, align: 'r' as const },
     { label: 'RATE', w: 40, align: 'r' as const },
@@ -131,7 +132,7 @@ export async function invoicePdf(inv: Invoice): Promise<Uint8Array> {
     }
     if (idx % 2 === 1) page.drawRectangle({ x: M, y: y - 6, width: A4.w - 2 * M, height: rowH, color: SOFT });
     const session = l.groupName && l.groupName !== l.sessionName ? `${l.sessionName} – ${l.groupName}` : l.sessionName;
-    const cells = [ukDate(l.date), session, l.venue, `${hhmm(l.actualStart)}–${hhmm(l.actualEnd)}`, l.hours.toFixed(2), gbp(l.rate), gbp(l.amount)];
+    const cells = [ukDate(l.date), session, l.venueCode || l.venue,`${hhmm(l.actualStart)}–${hhmm(l.actualEnd)}`, l.hours.toFixed(2), gbp(l.rate), gbp(l.amount)];
     let x = M + 6;
     cells.forEach((c, i) => {
       const col = cols[i];
@@ -147,8 +148,28 @@ export async function invoicePdf(inv: Invoice): Promise<Uint8Array> {
   }
   page.drawLine({ start: { x: M, y: y + 8 }, end: { x: A4.w - M, y: y + 8 }, thickness: 0.6, color: LINE });
 
-  // ---- Totals ----
+  // ---- Venue key (left) and totals (right), side by side ----
+  const venues = new Map<string, string>();
+  for (const l of inv.lines) if (l.venueCode && !venues.has(l.venueCode)) venues.set(l.venueCode, l.venue);
+  const keyRows = [...venues.entries()].sort(([a], [b]) => a.localeCompare(b));
+  const keyNeeds = keyRows.length ? 22 + keyRows.length * 12 : 0;
+  if (y - 10 - Math.max(keyNeeds, 50) < M + 20) {
+    page = doc.addPage([A4.w, A4.h]);
+    y = A4.h - M - 10;
+  }
   y -= 10;
+  const blockTop = y;
+  let ky = blockTop;
+  if (keyRows.length) {
+    const keyW = A4.w - 2 * M - 250;
+    write(page, 'VENUES', M, ky, 7.5, bold, MUTED);
+    ky -= 14;
+    for (const [code, name] of keyRows) {
+      write(page, code, M, ky, 8.5, bold);
+      write(page, fit(name, reg, 8.5, keyW - 44), M + 40, ky, 8.5, reg, MUTED);
+      ky -= 12;
+    }
+  }
   const tx = A4.w - M;
   writeRight(page, `${inv.totalHours.toFixed(2)} h`, tx, y, 9.5, bold);
   writeRight(page, 'Total hours', tx - 90, y, 9.5, reg, MUTED);
@@ -156,7 +177,7 @@ export async function invoicePdf(inv: Invoice): Promise<Uint8Array> {
   page.drawRectangle({ x: tx - 230, y: y - 9, width: 230, height: 28, color: BRAND });
   writeRight(page, gbp(inv.total), tx - 12, y, 14, bold, rgb(1, 1, 1));
   write(page, 'TOTAL DUE', tx - 218, y + 1, 10, bold, rgb(1, 1, 1));
-  y -= 40;
+  y = Math.min(y - 40, ky - 18);
 
   // ---- Payment details ----
   const bank: [string, string][] = [

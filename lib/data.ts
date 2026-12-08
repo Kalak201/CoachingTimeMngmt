@@ -2,6 +2,7 @@ import 'server-only';
 import { one, query } from './db';
 import { DEFAULT_SETTINGS, type ClubSettings } from './settings';
 import { monthRange } from './dates';
+import { codeFor } from './venue-code';
 
 export async function getSettings(): Promise<ClubSettings> {
   const row = await one<{ value: Partial<ClubSettings> }>("SELECT value FROM settings WHERE key = 'club'");
@@ -56,6 +57,10 @@ export interface Session {
   name: string;
   groupName: string;
   venue: string;
+  /** Code printed on invoices (the admin's own, or worked out from the venue name). */
+  venueCode: string;
+  /** The admin's own code; "" = automatic. */
+  venueCodeSet: string;
   weekdays: number[];
   startMin: number;
   endMin: number;
@@ -68,6 +73,8 @@ export function toSession(r: any): Session {
     name: r.name,
     groupName: r.group_name,
     venue: r.venue,
+    venueCode: codeFor(r.venue, r.venue_code),
+    venueCodeSet: r.venue_code || '',
     weekdays: (r.weekdays || []).map(Number),
     startMin: Number(r.start_min),
     endMin: Number(r.end_min),
@@ -84,6 +91,7 @@ export interface Entry {
   sessionName: string;
   groupName: string;
   venue: string;
+  venueCode: string;
   sessionStart: number;
   sessionEnd: number;
   actualStart: number;
@@ -95,7 +103,7 @@ export interface Entry {
 }
 
 export const ENTRY_COLUMNS = `e.id, e.coach_id, u.name AS coach_name, e.session_id, to_char(e.work_date, 'YYYY-MM-DD') AS work_date,
-  e.session_name, e.group_name, e.venue, e.session_start, e.session_end, e.actual_start, e.actual_end,
+  e.session_name, e.group_name, e.venue, e.venue_code, e.session_start, e.session_end, e.actual_start, e.actual_end,
   e.paid_minutes, e.rate, e.amount, e.notes`;
 
 export function toEntry(r: any): Entry {
@@ -108,6 +116,8 @@ export function toEntry(r: any): Entry {
     sessionName: r.session_name,
     groupName: r.group_name,
     venue: r.venue,
+    // Lines logged before venue codes existed get the automatic code.
+    venueCode: codeFor(r.venue, r.venue_code),
     sessionStart: Number(r.session_start),
     sessionEnd: Number(r.session_end),
     actualStart: Number(r.actual_start),

@@ -20,8 +20,8 @@ export async function POST(req: Request) {
     if (!c.ok) return fail(c.message);
     const s = c.input;
     const [row] = await query(
-      `INSERT INTO sessions (name, group_name, venue, weekdays, start_min, end_min) VALUES ($1, $2, $3, $4, $5, $6) RETURNING *`,
-      [s.name, s.groupName, s.venue, s.weekdays, s.startMin, s.endMin],
+      `INSERT INTO sessions (name, group_name, venue, venue_code, weekdays, start_min, end_min) VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING *`,
+      [s.name, s.groupName, s.venue, s.venueCode, s.weekdays, s.startMin, s.endMin],
     );
     await audit(admin.id, 'session_create', `session:${row.id}`, { ...s });
     return ok({ session: toSession(row) }, 201);

@@ -109,8 +109,8 @@ const coach = {
 
 test('invoice totals, number and dates', () => {
   const lines = [
-    { date: '2026-11-07', sessionName: 'U12 Saturday', groupName: '', venue: 'Hall', actualStart: 540, actualEnd: 660, paidMinutes: 120, rate: 20, amount: 40 },
-    { date: '2026-11-09', sessionName: 'Seniors', groupName: '', venue: 'Hall', actualStart: 1170, actualEnd: 1260, paidMinutes: 75, rate: 20, amount: 25 },
+    { date: '2026-11-07', sessionName: 'U12 Saturday', groupName: '', venue: 'Test Hall', venueCode: 'TH', actualStart: 540, actualEnd: 660, paidMinutes: 120, rate: 20, amount: 40 },
+    { date: '2026-11-09', sessionName: 'Seniors', groupName: '', venue: 'Test Hall', venueCode: 'TH', actualStart: 1170, actualEnd: 1260, paidMinutes: 75, rate: 20, amount: 25 },
   ];
   const inv = buildInvoice('2026-11', DEFAULT_SETTINGS, coach, lines, new Date('2026-12-08T12:00:00Z'));
   assert.equal(inv.total, 65);
@@ -128,7 +128,7 @@ test('invoice PDF builds, including many lines over several pages', async () => 
     date: '2026-11-07',
     sessionName: `Session ${i} with a very long name that will need cutting down to fit — ok`,
     groupName: 'Group',
-    venue: 'A venue with a long name too',
+    venue: 'A venue with a long name too', venueCode: i % 2 ? 'KLC' : 'SCCS',
     actualStart: 540,
     actualEnd: 660,
     paidMinutes: 120,
@@ -146,4 +146,24 @@ test('CSV cells are quoted and spreadsheet formulas neutralised', () => {
   assert.equal(cell('=HYPERLINK("x")'), `"'=HYPERLINK(""x"")"`);
   assert.equal(cell('-12.50'), '-12.50');
   assert.ok(toCsv([['a']]).startsWith('﻿'));
+});
+
+test('venue codes: worked out from the name, or the admin’s own', async () => {
+  const { venueCode, codeFor, cleanVenueCode } = await import('../lib/venue-code');
+  const { CLUB_TIMETABLE } = await import('../lib/club-timetable');
+  assert.equal(venueCode('Kensington Leisure Centre'), 'KLC');
+  assert.equal(venueCode('Kensington Leisure Centre (KLC)'), 'KLC');
+  assert.equal(venueCode('St Charles Catholic Sixth Form College'), 'SCCS');
+  assert.equal(venueCode('Moberly Sports Centre'), 'MSC');
+  assert.equal(venueCode('Academy of Sport'), 'ACS');
+  assert.equal(venueCode('Copperbox'), 'COP');
+  assert.equal(codeFor('Kensington Leisure Centre', 'kens'), 'KENS');
+  assert.equal(codeFor('Kensington Leisure Centre', ''), 'KLC');
+  assert.equal(cleanVenueCode('a'), '');
+  assert.equal(cleanVenueCode('toolong'), '');
+  // Every club venue gets its own code, 3 or 4 letters.
+  const names = [...new Set(CLUB_TIMETABLE.map((s) => s.venue))];
+  const codes = names.map(venueCode);
+  assert.equal(new Set(codes).size, names.length, `clash in ${codes.join(',')}`);
+  for (const c of codes) assert.match(c, /^[A-Z]{3,4}$/);
 });

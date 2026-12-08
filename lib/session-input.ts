@@ -1,9 +1,12 @@
 import { toMinutes } from './pay';
+import { cleanVenueCode } from './venue-code';
 
 export interface SessionInput {
   name: string;
   groupName: string;
   venue: string;
+  /** "" = automatic */
+  venueCode: string;
   weekdays: number[];
   startMin: number;
   endMin: number;
@@ -24,5 +27,9 @@ export function checkSessionInput(raw: any): { ok: true; input: SessionInput } |
   const endMin = toMinutes(raw?.end);
   if (startMin === null || endMin === null) return { ok: false, message: 'Enter start and end times, e.g. 09:00 and 11:00.' };
   if (endMin <= startMin) return { ok: false, message: 'The end time must be after the start time.' };
-  return { ok: true, input: { name, groupName: clean(raw?.groupName, 80), venue, weekdays, startMin, endMin } };
+  // Optional: empty means the code is worked out from the venue name.
+  const typedCode = String(raw?.venueCode ?? '').trim();
+  const venueCode = cleanVenueCode(typedCode);
+  if (typedCode && !venueCode) return { ok: false, message: 'Venue code: 2 to 5 letters or numbers, e.g. KLC. Leave it empty to use the automatic one.' };
+  return { ok: true, input: { name, groupName: clean(raw?.groupName, 80), venue, venueCode, weekdays, startMin, endMin } };
 }

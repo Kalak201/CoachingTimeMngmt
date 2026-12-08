@@ -21,6 +21,8 @@ export interface InvoiceLineInput {
   sessionName: string;
   groupName: string;
   venue: string;
+  /** Short code printed in the venue column; the full names are listed under the table. */
+  venueCode: string;
   actualStart: number;
   actualEnd: number;
   paidMinutes: number;
